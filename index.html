@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHADOWKEY // Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+
+<!-- Auth gate — blocks paint before unauthenticated redirect -->
+<script src="auth.js"></script>
+<script>AuroraAuth.requireAuth();</script>
+
+<!-- Animated background layers -->
+<div class="bg-grid"></div>
+<div class="bg-glow glow-1"></div>
+<div class="bg-glow glow-2"></div>
+<div class="bg-glow glow-3"></div>
+<canvas id="particles"></canvas>
+<div class="scanlines"></div>
+<div class="noise"></div>
+
+<!-- Offline banner -->
+<div id="offlineBanner" class="offline-banner hidden">
+  <div class="ob-left">
+    <span class="ob-pulse"></span>
+    <div>
+      <strong class="ob-title">Aurora agent is offline</strong>
+      <span class="ob-sub">Dashboard is in <u>demo</u> mode. Start the agent to capture real keystrokes.</span>
+    </div>
+  </div>
+  <div class="ob-right">
+    <code class="ob-cmd" id="obCmd">start_aurora.bat</code>
+    <button class="btn-chip admin-only" id="obCopyBtn">COPY</button>
+    <button class="btn-chip green admin-only" id="obRetryBtn">RETRY</button>
+  </div>
+</div>
+
+<!-- Top status bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="dot-mini"></span>
+    <span class="mono">SYS://shadowkey.core</span>
+    <span class="sep">│</span>
+    <span class="mono dim" id="clock">--:--:--</span>
+    <span class="sep">│</span>
+    <span class="mono dim" id="uptime">UPTIME 00:00:00</span>
+  </div>
+  <div class="topbar-right">
+    <span class="mono dim">v1.0.0-alpha</span>
+    <span class="sep">│</span>
+    <span class="mono pulse-text">SECURE CHANNEL</span>
+  </div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 32 32" width="32" height="32">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00ff88"/>
+            <stop offset="100%" stop-color="#00b3ff"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 2 L28 8 L28 20 Q28 27 16 30 Q4 27 4 20 L4 8 Z" fill="none" stroke="url(#lg)" stroke-width="2"/>
+        <path d="M11 14 L11 22 M11 14 Q11 11 13.5 11 Q16 11 16 14 L16 16 M11 18 L16 18" stroke="url(#lg)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <span class="logo-main">SHADOW<span class="accent">KEY</span></span>
+      <span class="logo-sub mono">control.center</span>
+    </div>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#dashboard" class="active">Dashboard</a></li>
+    <li><a href="#keylogs">Keylogs</a></li>
+    <li><a href="#" data-modal-open="sessions">Sessions</a></li>
+    <li><a href="#analytics">Analytics</a></li>
+    <li class="admin-only"><a href="#" data-modal-open="settings">Settings</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn-ghost" title="Notifications" id="notifBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+    <div class="status-pill" id="liveStatus">
+      <span class="live-dot"></span>
+      <span class="live-text">LIVE • ACTIVE</span>
+    </div>
+    <div class="role-pill mono" id="roleBadge" title="Logged-in role">
+      <span class="rp-dot"></span>
+      <span id="roleLabel">—</span>
+    </div>
+    <button class="btn-ghost" id="logoutBtn" title="Log out">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="dashboard">
+  <div class="hero-left">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      <span class="mono">SYSTEM ONLINE</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="glitch" data-text="SHADOWKEY">SHADOWKEY</span>
+      <span class="hero-sub">Personal Activity Monitor</span>
+    </h1>
+    <p class="hero-desc">
+      Monitor every keystroke on <span class="hl">your</span> machine in real time.
+      A private, locally hosted dashboard with a sleek dark interface — built for
+      personal logging, productivity tracking, and self-analysis.
+    </p>
+
+    <div class="hero-actions">
+      <button class="btn-primary" id="viewKeylogsBtn">
+        <span class="btn-bg"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>View Keylogs</span>
+        <span class="btn-arrow">→</span>
+      </button>
+      <button class="btn-secondary admin-only" id="startMonitorBtn">
+        <span class="dot-mini green"></span>
+        <span>Start Monitoring</span>
+      </button>
+      <button class="btn-ghost-large" data-modal-open="docs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Documentation</span>
+      </button>
+    </div>
+
+    <div class="hero-meta">
+      <div class="meta-item">
+        <span class="meta-num counter" data-target="0">0</span>
+        <span class="meta-label">KEYS LOGGED</span>
+      </div>
+      <div class="meta-divider"></div>
+      <div class="meta-item">
+        <span class="meta-num counter" data-target="0">0</span>
+        <span class="meta-label">SESSIONS</span>
+      </div>
+      <div class="meta-divider"></div>
+      <div class="meta-item">
+        <span class="meta-num"><span class="counter" data-target="100">100</span>%</span>
+        <span class="meta-label">PRIVATE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="terminal">
+      <div class="terminal-header">
+        <div class="terminal-dots">
+          <span class="td red"></span>
+          <span class="td yellow"></span>
+          <span class="td green"></span>
+        </div>
+        <span class="terminal-title mono">shadowkey@local — bash</span>
+        <span class="mono dim">x</span>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <div class="line"><span class="prompt">$</span> <span class="cmd">shadowkey --init</span></div>
+        <div class="line dim">› loading kernel modules...</div>
+        <div class="line dim">› establishing secure channel...</div>
+        <div class="line ok">✓ channel established [127.0.0.1:8443]</div>
+        <div class="line dim">› binding listener to local input bus...</div>
+        <div class="line ok">✓ listener attached</div>
+        <div class="line"><span class="prompt">$</span> <span class="cmd">shadowkey --status</span></div>
+        <div class="line ok">● ONLINE   ● ARMED   ● ENCRYPTED</div>
+        <div class="line"><span class="prompt">$</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS GRID -->
+<section class="stats" id="analytics">
+  <div class="section-head">
+    <div>
+      <span class="kicker mono">// LIVE TELEMETRY</span>
+      <h2>System Overview</h2>
+    </div>
+    <div class="filter-bar">
+      <button class="chip active">24H</button>
+      <button class="chip">7D</button>
+      <button class="chip">30D</button>
+      <button class="chip">ALL</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card glow-card">
+      <div class="card-top">
+        <span class="mono dim">KEYSTROKES / MIN</span>
+        <span class="trend up">▲ 12.4%</span>
+      </div>
+      <div class="card-num" id="kpm">0</div>
+      <div class="spark"><svg viewBox="0 0 200 50" preserveAspectRatio="none"><polyline points="0,40 20,32 40,38 60,22 80,28 100,15 120,20 140,10 160,18 180,8 200,14" fill="none" stroke="#00ff88" stroke-width="2"/></svg></div>
+    </div>
+
+    <div class="card glow-card">
+      <div class="card-top">
+        <span class="mono dim">ACTIVE WINDOW</span>
+        <span class="trend">●</span>
+      </div>
+      <div class="card-num small" id="activeWin">— idle —</div>
+      <div class="bar"><div class="bar-fill" style="width:65%"></div></div>
+      <span class="mono dim small">FOCUS SCORE 65/100</span>
+    </div>
+
+    <div class="card glow-card">
+      <div class="card-top">
+        <span class="mono dim">SESSION TIME</span>
+        <span class="trend up">LIVE</span>
+      </div>
+      <div class="card-num" id="sessionTime">00:00</div>
+      <div class="spark"><svg viewBox="0 0 200 50" preserveAspectRatio="none"><polyline points="0,30 25,28 50,32 75,20 100,25 125,15 150,22 175,12 200,18" fill="none" stroke="#00b3ff" stroke-width="2"/></svg></div>
+    </div>
+
+    <div class="card glow-card">
+      <div class="card-top">
+        <span class="mono dim">BUFFER SIZE</span>
+        <span class="trend up">▲ 8.1%</span>
+      </div>
+      <div class="card-num"><span id="bufferSize">0</span><span class="unit">KB</span></div>
+      <div class="ring">
+        <svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="26" stroke="#1a1f2e" stroke-width="6" fill="none"/>
+          <circle cx="30" cy="30" r="26" stroke="#a855f7" stroke-width="6" fill="none" stroke-dasharray="163" stroke-dashoffset="50" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+        </svg>
+        <span class="ring-label mono">68%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="section-head">
+    <div>
+      <span class="kicker mono">// CAPABILITIES</span>
+      <h2>What it does</h2>
+    </div>
+  </div>
+  <div class="features-grid">
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/></svg>
+      </div>
+      <h3>Real-Time Capture</h3>
+      <p>Every keystroke streams to your dashboard the instant it happens. Zero polling delay.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h3>Local-Only</h3>
+      <p>Nothing leaves your machine. Bound to 127.0.0.1 — no cloud, no telemetry.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h3>Live Charts</h3>
+      <p>Words-per-minute, focus score, session timeline — all visualized in real time.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <h3>Searchable Logs</h3>
+      <p>Full-text search across every captured session with filters by app, time, and tag.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <h3>Window Tracking</h3>
+      <p>Knows which app you were in for every keystroke. Full context, always.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      </div>
+      <h3>Hot-Key Controls</h3>
+      <p>Pause, resume, or wipe the buffer with global shortcuts. Stays out of the way.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Chatting-with badge (shown whenever a social-media window is active) -->
+<div class="chat-badge hidden" id="chatBadge">
+  <div class="cb-left">
+    <span class="cb-pulse"></span>
+    <div class="cb-info">
+      <span class="cb-label mono">CURRENT CHAT</span>
+      <span class="cb-name" id="cbName">—</span>
+      <span class="cb-raw mono" id="cbRaw" title="Raw window title"></span>
+    </div>
+  </div>
+  <div class="cb-right">
+    <span class="cb-app mono" id="cbApp">—</span>
+  </div>
+</div>
+
+<!-- KEYLOGS PREVIEW -->
+<section class="keylogs-section" id="keylogs">
+  <div class="section-head">
+    <div>
+      <span class="kicker mono">// LIVE FEED</span>
+      <h2>Keylog Stream <span class="live-mini"><span class="live-dot"></span> LIVE</span></h2>
+    </div>
+    <div class="filter-bar">
+      <button class="chip active">All Apps</button>
+      <button class="chip">Browser</button>
+      <button class="chip">Editor</button>
+      <button class="chip">Terminal</button>
+      <button class="btn-icon admin-only" title="Clear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="keylog-frame">
+    <div class="kl-header">
+      <span class="mono dim">TIMESTAMP</span>
+      <span class="mono dim">WINDOW</span>
+      <span class="mono dim">INPUT</span>
+      <span class="mono dim">LEN</span>
+    </div>
+    <div class="kl-body" id="keylogFeed">
+      <!-- demo entries injected by JS -->
+    </div>
+    <div class="kl-footer">
+      <span class="mono dim"><span class="live-dot"></span> Listening on local input bus…</span>
+      <a href="#" class="link-arrow" data-modal-open="viewer">Open full viewer →</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="cta-card">
+    <div class="cta-glow"></div>
+    <span class="kicker mono">// READY WHEN YOU ARE</span>
+    <h2>Engage the engine.</h2>
+    <p>Press the button. The dashboard goes live. Every keystroke on this PC starts streaming here.</p>
+    <button class="btn-primary big admin-only" id="activateBtn">
+      <span class="btn-bg"></span>
+      <span class="dot-mini green"></span>
+      <span>Activate ShadowKey</span>
+      <span class="btn-arrow">→</span>
+    </button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-left">
+    <span class="mono">© 2026 SHADOWKEY</span>
+    <span class="sep">│</span>
+    <span class="mono dim">local · private · yours</span>
+  </div>
+  <div class="foot-right">
+    <a href="#" class="mono" data-modal-open="docs">github</a>
+    <a href="#" class="mono" data-modal-open="docs">docs</a>
+    <a href="#" class="mono" data-modal-open="changelog">changelog</a>
+  </div>
+</footer>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Notifications dropdown -->
+<div id="notifMenu" class="popover hidden">
+  <div class="pop-head">
+    <span class="mono">NOTIFICATIONS</span>
+    <button class="mono dim" id="notifClear">clear</button>
+  </div>
+  <div class="pop-body" id="notifBody">
+    <div class="notif"><span class="nd green"></span><div><b>System online</b><span>ShadowKey dashboard booted</span></div></div>
+    <div class="notif"><span class="nd cyan"></span><div><b>Listener attached</b><span>Local input bus bound</span></div></div>
+    <div class="notif"><span class="nd purple"></span><div><b>New build available</b><span>v1.0.0 → v1.0.1</span></div></div>
+  </div>
+</div>
+
+<!-- Generic modal scaffold -->
+<div id="modalRoot" class="modal-root hidden">
+  <div class="modal-backdrop" data-close></div>
+
+  <!-- Docs -->
+  <div class="modal" data-modal="docs">
+    <div class="modal-head">
+      <span class="kicker mono">// DOCUMENTATION</span>
+      <h2>Getting Started</h2>
+      <button class="modal-x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <p>Shadowkey runs entirely on your local machine. Two pieces talk to each other over <code>ws://127.0.0.1:8765</code>:</p>
+      <ol class="doc-list">
+        <li><b>aurora.py</b> — capture agent (runs in a terminal)</li>
+        <li><b>this dashboard</b> — the website you're looking at</li>
+      </ol>
+      <h3>Start the agent</h3>
+      <pre><code>cd C:\Users\wassi\Desktop\AI\codex\keylogger_site
+py -3.14 aurora.py</code></pre>
+      <p>Or just double-click <code>start_aurora.bat</code>. The dashboard auto-connects within a few seconds — the status pill flips to <span class="hl">LIVE • CAPTURING</span>.</p>
+      <h3>Hotkeys</h3>
+      <table class="kv">
+        <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Stop agent (in its terminal)</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Clear feed</td></tr>
+        <tr><td><kbd>F</kbd></td><td>Open full viewer</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show this help</td></tr>
+      </table>
+      <h3>Privacy</h3>
+      <p>The WebSocket binds to <code>127.0.0.1</code> only. No external server, no cloud, no telemetry. The feed exists only in this browser tab and the agent's memory — nothing is written to disk by default.</p>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="modal" data-modal="settings">
+    <div class="modal-head">
+      <span class="kicker mono">// SETTINGS</span>
+      <h2>Preferences</h2>
+      <button class="modal-x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div><b>Auto-reconnect</b><span class="dim">Retry connection every 4s when offline</span></div>
+        <label class="toggle"><input type="checkbox" id="setReconnect" checked><span></span></label>
+      </div>
+      <div class="setting-row">
+        <div><b>Group keystrokes</b><span class="dim">Flush buffer on idle pauses</span></div>
+        <label class="toggle"><input type="checkbox" checked><span></span></label>
+      </div>
+      <div class="setting-row">
+        <div><b>Show modifier keys</b><span class="dim">Display Ctrl, Alt, Shift events</span></div>
+        <label class="toggle"><input type="checkbox"><span></span></label>
+      </div>
+      <div class="setting-row">
+        <div><b>Scanline overlay</b><span class="dim">CRT-style texture on top</span></div>
+        <label class="toggle"><input type="checkbox" id="setScan" checked><span></span></label>
+      </div>
+      <div class="setting-row">
+        <div><b>Particle background</b><span class="dim">Animated floating nodes</span></div>
+        <label class="toggle"><input type="checkbox" id="setParticles" checked><span></span></label>
+      </div>
+      <div class="setting-row">
+        <div><b>Max feed rows</b><span class="dim">Memory cap for the live feed</span></div>
+        <select class="pill-select" id="setMaxRows">
+          <option>30</option><option selected>60</option><option>120</option><option>500</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div><b>Accent color</b><span class="dim">Primary glow hue</span></div>
+        <div class="swatch-row">
+          <button class="sw" style="--c:#00ff88" data-accent="#00ff88"></button>
+          <button class="sw" style="--c:#00b3ff" data-accent="#00b3ff"></button>
+          <button class="sw" style="--c:#a855f7" data-accent="#a855f7"></button>
+          <button class="sw" style="--c:#ff0080" data-accent="#ff0080"></button>
+          <button class="sw" style="--c:#ffba08" data-accent="#ffba08"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions -->
+  <div class="modal" data-modal="sessions">
+    <div class="modal-head">
+      <span class="kicker mono">// SESSIONS</span>
+      <h2>Recent Activity</h2>
+      <button class="modal-x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="sess-row"><span class="live-dot"></span><div><b>Current session</b><span class="dim">started just now</span></div><span class="mono dim" id="sessDur">00:00</span></div>
+      <div class="sess-row"><span class="nd cyan"></span><div><b>Yesterday · 8:42 PM</b><span class="dim">Code.exe, chrome.exe</span></div><span class="mono dim">2h 14m</span></div>
+      <div class="sess-row"><span class="nd purple"></span><div><b>Yesterday · 1:05 PM</b><span class="dim">discord.exe, spotify.exe</span></div><span class="mono dim">47m</span></div>
+      <div class="sess-row"><span class="nd green"></span><div><b>2 days ago</b><span class="dim">terminal, Code.exe</span></div><span class="mono dim">4h 02m</span></div>
+      <div class="sess-row"><span class="nd"></span><div><b>3 days ago</b><span class="dim">chrome.exe</span></div><span class="mono dim">1h 18m</span></div>
+    </div>
+  </div>
+
+  <!-- Full viewer -->
+  <div class="modal wide" data-modal="viewer">
+    <div class="modal-head">
+      <span class="kicker mono">// FULL VIEWER</span>
+      <h2>Keylog Stream · <span class="live-mini"><span class="live-dot"></span> LIVE</span></h2>
+      <button class="modal-x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="viewer-toolbar">
+        <input type="text" placeholder="Search keystrokes, windows…" id="viewerSearch" class="search-input">
+        <button class="btn-chip" id="viewerPause">PAUSE</button>
+        <button class="btn-chip" id="viewerExport">EXPORT</button>
+      </div>
+      <div class="kl-frame-full">
+        <div class="kl-header">
+          <span class="mono dim">TIMESTAMP</span>
+          <span class="mono dim">WINDOW</span>
+          <span class="mono dim">INPUT</span>
+          <span class="mono dim">LEN</span>
+        </div>
+        <div class="kl-body" id="viewerFeed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Changelog -->
+  <div class="modal" data-modal="changelog">
+    <div class="modal-head">
+      <span class="kicker mono">// CHANGELOG</span>
+      <h2>Version History</h2>
+      <button class="modal-x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="cl-entry"><span class="tag">v1.0.0</span><b>Initial release</b><p>Dashboard, live feed, local agent.</p></div>
+      <div class="cl-entry"><span class="tag">v0.9.2</span><b>WebSocket layer</b><p>Agent bridge on 127.0.0.1:8765.</p></div>
+      <div class="cl-entry"><span class="tag">v0.9.0</span><b>Glitch title + particles</b><p>Background rendering pass.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast host -->
+<div id="toasts" class="toasts"></div>
+
+<script src="script.js?v=6"></script>
+</body>
+</html>
