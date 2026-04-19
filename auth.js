@@ -12,7 +12,7 @@
  * ------------------------------------------------- */
 
 const AUTH_CREDENTIALS = {
-  admin: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', // admin123
+  admin: 'b9507aa70649690c8563371adbb6a19d540b2be0e4f88e21cc2797314f284f6f', // wassi7676
   user:  'e606e38b0d8c19b24cf0ee3808183162ea7cd63ff7912dbb22b5e803286b4446'  // user123
 };
 
